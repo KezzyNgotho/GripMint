@@ -21,3 +21,6 @@ id.json
 
 # Local skill install/cache
 .agents/
+# keypairs
+*.keypair.json
+*session*.json

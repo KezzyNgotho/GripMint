@@ -19,7 +19,7 @@ bot.command("start", async (ctx) => {
   });
 });
 bot.command("rules", async (ctx) => ctx.reply("Guardrails: daily loss 3%, max position 25%, cooldown 60s, whitelisted programs only, owner-only withdraw, scoped session key."));
-bot.command("status", async (ctx) => ctx.reply("MVP: vault program tested on LiteSVM; agent-core online; Jupiter quote/build/simulate wired. No funds moved without approval."));
+bot.command("status", async (ctx) => ctx.reply("MVP: vault program tested; agent-core online; Jupiter quote/build/simulate wired. No funds moved without approval."));
 
 bot.callbackQuery("rules", async (ctx) => { await ctx.answerCallbackQuery(); await ctx.reply("Guardrails: daily loss 3%, max position 25%, cooldown 60s, whitelisted programs only, owner-only withdraw."); });
 bot.callbackQuery("status", async (ctx) => { await ctx.answerCallbackQuery(); await ctx.reply("Agent online. Jupiter quote/build/simulate wired. Send blocked unless ALLOW_SEND=true + explicit approval."); });
@@ -66,9 +66,12 @@ bot.command("approve_send", async (ctx) => {
 bot.on("message:text", async (ctx) => {
   const text = ctx.message.text;
   if (text.startsWith("/")) return;
-  const plan: any = await post("/plan", { text, equityUsd: 1000 });
-  const reason = plan.preflight?.ok ? "Preflight OK." : `Preflight blocked: ${(plan.preflight?.reasons||[]).join(", ")}`;
-  await ctx.reply(`Plan: ${plan.plan?.skill}\n${plan.plan?.summary}\n${reason}\nGate: ${plan.gate}\n\nCommands: /quote, /build <PUBKEY>, /simulate, /approve_send`);
+  const plan: any = await post("/chat", { text, equityUsd: 1000 });
+  const p = plan.proposal || {};
+  const lines = Array.isArray(p.explanation) ? p.explanation.join("\n") : (plan.plan?.summary || "No plan.");
+  const reason = plan.preflight?.ok ? "Preflight OK." : `Preflight blocked: ${(plan.preflight?.reasons||[]).join(", ") || "n/a"}`;
+  const kb = new InlineKeyboard().text("Quote SOL->USDC", "quote").text("Rules", "rules");
+  await ctx.reply(`GripMint plan (${p.skill || plan.plan?.skill || "plan"})\n\n${lines}\n\n${reason}\nGate: ${plan.gate}\nSource: ${plan.source || "n/a"}`, { reply_markup: kb });
 });
 
 bot.start();
