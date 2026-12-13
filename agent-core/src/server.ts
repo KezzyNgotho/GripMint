@@ -162,7 +162,14 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && req.url === "/vault/execute-transfer") return json(res, 200, await buildExecuteTransferTx(await readBody(req)));
     if (req.method === "GET" && req.url === "/yields") return json(res, 200, await getYields());
     if (req.method === "GET" && req.url === "/price") return json(res, 200, await getPricePyth("SOL/USD"));
-    return json(res, 200, { ok: true, service: "gripmint-agent-core", devnetDefault: config.cluster !== "mainnet-beta", cluster: config.cluster, endpoints: ["/", "/plan", "/quote", "/build-swap", "/simulate", "/send", "/config", "/yields", "/price", "/vault/status", "/vault/initialize", "/vault/deposit", "/vault/delegate", "/vault/execute-strategy", "/vault/execute-transfer"] });
+    if (req.method === "GET" && req.url?.startsWith("/tx/status")) {
+      const u = new URL(req.url, "http://localhost"); const sig = u.searchParams.get("signature");
+      if (!sig) return json(res, 400, { ok:false, error:"signature required" });
+      const r = await fetch(config.rpcUrl, { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({jsonrpc:"2.0",id:1,method:"getSignatureStatuses",params:[[sig],{searchTransactionHistory:true}]}) });
+      const j:any = await r.json();
+      return json(res, 200, { ok:true, signature:sig, status:j.result?.value?.[0] ?? null });
+    }
+    return json(res, 200, { ok: true, service: "gripmint-agent-core", devnetDefault: config.cluster !== "mainnet-beta", cluster: config.cluster, endpoints: ["/", "/plan", "/quote", "/build-swap", "/simulate", "/send", "/config", "/yields", "/price", "/vault/status", "/vault/initialize", "/vault/deposit", "/vault/delegate", "/vault/execute-strategy", "/vault/execute-transfer", "/tx/status"] });
   } catch (e: any) {
     return json(res, 500, { ok: false, error: e?.message || "error" });
   }
