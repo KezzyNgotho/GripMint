@@ -3,16 +3,16 @@ import { config } from "./config.js";
 
 export type SignerMode = "none" | "session-keypair-file";
 
-export function getSignerMode(): { mode: SignerMode; detail: string } {
+export function getSignerMode(): { mode: SignerMode; detail: string; hasOwner: boolean } {
+  const hasOwner = !!(config.ownerKeypairPath && fs.existsSync(config.ownerKeypairPath));
   if (config.sessionKeypairPath && fs.existsSync(config.sessionKeypairPath)) {
-    return { mode: "session-keypair-file", detail: "SESSION_KEYPAIR_PATH configured (local file; will sign only after explicit approval + ALLOW_SEND)" };
+    return { mode: "session-keypair-file", detail: "SESSION_KEYPAIR_PATH configured (local file; signs only after explicit approval + ALLOW_SEND)", hasOwner };
   }
-  return { mode: "none", detail: "No signer configured. Build/simulate only; use wallet signing or configure SESSION_KEYPAIR_PATH for server-side session-key signing." };
+  return { mode: "none", detail: "No session signer configured. Build/simulate only; use wallet signing or configure SESSION_KEYPAIR_PATH.", hasOwner };
 }
 
-// Intentionally does not load or return secret key material unless explicitly used by a send flow.
-export function loadSessionKeypairBytes(): Uint8Array | null {
-  if (!config.sessionKeypairPath || !fs.existsSync(config.sessionKeypairPath)) return null;
-  const raw = JSON.parse(fs.readFileSync(config.sessionKeypairPath, "utf8"));
+export function loadKeypairBytes(path: string): Uint8Array | null {
+  if (!path || !fs.existsSync(path)) return null;
+  const raw = JSON.parse(fs.readFileSync(path, "utf8"));
   return Uint8Array.from(raw);
 }

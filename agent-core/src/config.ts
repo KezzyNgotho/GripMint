@@ -6,6 +6,7 @@ export const config = {
   jupiterBaseUrl: process.env.JUPITER_BASE_URL || "https://api.jup.ag/swap/v1",
   allowSend: process.env.ALLOW_SEND === "true",
   sessionKeypairPath: process.env.SESSION_KEYPAIR_PATH || "", // optional; never required
+  ownerKeypairPath: process.env.OWNER_KEYPAIR_PATH || "", // optional local devnet owner key for E2E
   koraRpcUrl: process.env.KORA_RPC_URL || "", // optional fee sponsorship
   programId: process.env.GRIPMINT_PROGRAM_ID || "AnmERdRwktajhvp6fRcqwg1nBFbdGsJug3o3fcBQ8Unv",
 };

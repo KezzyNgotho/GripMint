@@ -6,6 +6,7 @@ import { handleMessage } from "./index.js";
 import { quoteJupiter, buildJupiterSwap, simulateTx, sendTx, getPricePyth, getYields } from "./mcp-tools/index.js";
 import { config } from "./config.js";
 import { getSignerMode } from "./signer.js";
+import { buildDelegateSessionTx, buildDepositTx, buildExecuteStrategyTx, buildExecuteTransferTx, buildInitializeVaultTx, vaultStatus } from "./vault-endpoints.js";
 
 const rules = { dailyLossBps: 300, maxPositionBps: 2500, cooldownSecs: 60, allowedPrograms: ["11111111111111111111111111111111"] };
 const signer = getSignerMode();
@@ -69,6 +70,7 @@ pre{white-space:pre-wrap;word-break:break-word;background:#0f172a;padding:12px;b
       <label>Cooldown</label><input value="60 seconds" />
       <label>Whitelisted programs</label><input value="Configured per vault" />
       <p class="small">Live now: Jupiter quote + swap-build + RPC simulate/send endpoint wiring (gated). Cluster/RPC configurable via env (<code>SOLANA_CLUSTER</code>, <code>SOLANA_RPC_URL</code>). Pyth/Kamino/Marginfi adapters: best-effort real fetch + safe fallback. Send requires explicit approval + <code>ALLOW_SEND=true</code>; signer mode: <span id="signer">loading...</span>.</p>
+      <p class="small">Vault E2E: <code>/vault/status</code>, <code>/vault/initialize</code>, <code>/vault/delegate</code>, <code>/vault/deposit</code>, <code>/vault/execute-transfer</code> (build/sign+simulate+explicit send gate).</p>
       <p class="small">Telegram: <code>/quote</code> → <code>/build &lt;PUBKEY&gt;</code> → <code>/simulate</code> → <code>/approve_send</code> (same gated API).</p>
       <pre id="cfg" class="small">loading config...</pre>
       <pre id="tx" class="small">No built tx yet.</pre>
@@ -148,9 +150,19 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && req.url === "/config") {
       return json(res, 200, { ok: true, cluster: config.cluster, rpcUrl: config.rpcUrl, jupiterBaseUrl: config.jupiterBaseUrl, allowSend: config.allowSend, koraRpcUrl: config.koraRpcUrl || null, signer, programId: config.programId });
     }
+    if (req.method === "GET" && req.url?.startsWith("/vault/status")) {
+      const u = new URL(req.url, "http://localhost"); const owner = u.searchParams.get("owner");
+      if (!owner) return json(res, 400, { ok:false, error:"owner required" });
+      return json(res, 200, await vaultStatus(owner));
+    }
+    if (req.method === "POST" && req.url === "/vault/initialize") return json(res, 200, await buildInitializeVaultTx(await readBody(req)));
+    if (req.method === "POST" && req.url === "/vault/deposit") return json(res, 200, await buildDepositTx(await readBody(req)));
+    if (req.method === "POST" && req.url === "/vault/delegate") return json(res, 200, await buildDelegateSessionTx(await readBody(req)));
+    if (req.method === "POST" && req.url === "/vault/execute-strategy") return json(res, 200, await buildExecuteStrategyTx(await readBody(req)));
+    if (req.method === "POST" && req.url === "/vault/execute-transfer") return json(res, 200, await buildExecuteTransferTx(await readBody(req)));
     if (req.method === "GET" && req.url === "/yields") return json(res, 200, await getYields());
     if (req.method === "GET" && req.url === "/price") return json(res, 200, await getPricePyth("SOL/USD"));
-    return json(res, 200, { ok: true, service: "gripmint-agent-core", devnetDefault: config.cluster !== "mainnet-beta", cluster: config.cluster, endpoints: ["/", "/plan", "/quote", "/build-swap", "/simulate", "/send", "/config", "/yields", "/price"] });
+    return json(res, 200, { ok: true, service: "gripmint-agent-core", devnetDefault: config.cluster !== "mainnet-beta", cluster: config.cluster, endpoints: ["/", "/plan", "/quote", "/build-swap", "/simulate", "/send", "/config", "/yields", "/price", "/vault/status", "/vault/initialize", "/vault/deposit", "/vault/delegate", "/vault/execute-strategy", "/vault/execute-transfer"] });
   } catch (e: any) {
     return json(res, 500, { ok: false, error: e?.message || "error" });
   }
