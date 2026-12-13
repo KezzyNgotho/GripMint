@@ -3,9 +3,12 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { handleMessage } from "./index.js";
-import { quoteJupiter, buildJupiterSwap, simulateTx, sendTx } from "./mcp-tools/index.js";
+import { quoteJupiter, buildJupiterSwap, simulateTx, sendTx, getPricePyth, getYields } from "./mcp-tools/index.js";
+import { config } from "./config.js";
+import { getSignerMode } from "./signer.js";
 
 const rules = { dailyLossBps: 300, maxPositionBps: 2500, cooldownSecs: 60, allowedPrograms: ["11111111111111111111111111111111"] };
+const signer = getSignerMode();
 const pending = new Map<string, any>();
 
 const html = `<!doctype html>
@@ -65,14 +68,16 @@ pre{white-space:pre-wrap;word-break:break-word;background:#0f172a;padding:12px;b
       <label>Max position / action</label><input value="25% (2500 bps)" />
       <label>Cooldown</label><input value="60 seconds" />
       <label>Whitelisted programs</label><input value="Configured per vault" />
-      <p class="small">Live now: Jupiter quote + swap-build + RPC simulate/send endpoint wiring (gated). Jupiter quote/build uses Jupiter API; simulate/send use the RPC you choose (mainnet for Jupiter tx, devnet for vault tx). Send requires explicit approval + <code>ALLOW_SEND=true</code>.</p>
+      <p class="small">Live now: Jupiter quote + swap-build + RPC simulate/send endpoint wiring (gated). Cluster/RPC configurable via env (<code>SOLANA_CLUSTER</code>, <code>SOLANA_RPC_URL</code>). Pyth/Kamino/Marginfi adapters: best-effort real fetch + safe fallback. Send requires explicit approval + <code>ALLOW_SEND=true</code>; signer mode: <span id="signer">loading...</span>.</p>
       <p class="small">Telegram: <code>/quote</code> → <code>/build &lt;PUBKEY&gt;</code> → <code>/simulate</code> → <code>/approve_send</code> (same gated API).</p>
+      <pre id="cfg" class="small">loading config...</pre>
       <pre id="tx" class="small">No built tx yet.</pre>
     </div>
   </div>
 </div>
 <script>
 let lastQuote=null,lastSwapTx=null,lastApproval=null;
+fetch('/config').then(r=>r.json()).then(j=>{document.getElementById('cfg').textContent=JSON.stringify(j,null,2); document.getElementById('signer').textContent=j.signer?.mode||'none';}).catch(()=>{});
 const out=document.getElementById('out'); const tx=document.getElementById('tx');
 async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}); return r.json();}
 document.getElementById('plan').onclick=async()=>{out.textContent='Planning...'; out.textContent=JSON.stringify(await post('/plan',{text:msg.value,equityUsd:1000}),null,2);}
@@ -125,7 +130,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === "POST" && req.url === "/simulate") {
       const b = await readBody(req);
-      const sim = await simulateTx(b.serializedTxBase64, b.rpcUrl);
+      const sim = await simulateTx(b.serializedTxBase64, b.rpcUrl || config.rpcUrl);
       if (b.approvalId && pending.has(b.approvalId) && sim.ok) pending.get(b.approvalId).simulated = true;
       return json(res, sim.ok ? 200 : 400, sim);
     }
@@ -136,11 +141,16 @@ const server = http.createServer(async (req, res) => {
       if (b.approvalId && !p) return json(res, 400, { ok: false, error: "unknown/expired approvalId" });
       if (p && !p.simulated) return json(res, 400, { ok: false, error: "simulate before send" });
       const tx = b.serializedTxBase64 || p?.tx;
-      const sent = await sendTx(tx, b.rpcUrl);
+      const sent = await sendTx(tx, b.rpcUrl || config.rpcUrl);
       if (sent.ok && b.approvalId) pending.delete(b.approvalId);
       return json(res, sent.ok ? 200 : 400, sent);
     }
-    return json(res, 200, { ok: true, service: "gripmint-agent-core", devnetDefault: true, endpoints: ["/", "/plan", "/quote", "/build-swap", "/simulate", "/send"] });
+    if (req.method === "GET" && req.url === "/config") {
+      return json(res, 200, { ok: true, cluster: config.cluster, rpcUrl: config.rpcUrl, jupiterBaseUrl: config.jupiterBaseUrl, allowSend: config.allowSend, koraRpcUrl: config.koraRpcUrl || null, signer, programId: config.programId });
+    }
+    if (req.method === "GET" && req.url === "/yields") return json(res, 200, await getYields());
+    if (req.method === "GET" && req.url === "/price") return json(res, 200, await getPricePyth("SOL/USD"));
+    return json(res, 200, { ok: true, service: "gripmint-agent-core", devnetDefault: config.cluster !== "mainnet-beta", cluster: config.cluster, endpoints: ["/", "/plan", "/quote", "/build-swap", "/simulate", "/send", "/config", "/yields", "/price"] });
   } catch (e: any) {
     return json(res, 500, { ok: false, error: e?.message || "error" });
   }
