@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { handleMessage } from "./index.js";
+import { proposeAction } from "./intelligence.js";
 import { quoteJupiter, buildJupiterSwap, simulateTx, sendTx, getPricePyth, getYields } from "./mcp-tools/index.js";
 import { config } from "./config.js";
 import { getSignerMode } from "./signer.js";
@@ -52,7 +53,7 @@ pre{white-space:pre-wrap;word-break:break-word;background:#0f172a;padding:12px;b
         <div style="flex:1"><label>User public key (for build)</label><input id="user" placeholder="wallet pubkey"/></div>
       </div>
       <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
-        <button id="plan">Plan</button>
+        <button id="plan">Chat/Plan (AI)</button>
         <button id="quote" class="secondary">Quote</button>
         <button id="build" class="secondary">Build swap tx</button>
         <button id="sim" class="secondary">Simulate</button>
@@ -82,7 +83,7 @@ let lastQuote=null,lastSwapTx=null,lastApproval=null;
 fetch('/config').then(r=>r.json()).then(j=>{document.getElementById('cfg').textContent=JSON.stringify(j,null,2); document.getElementById('signer').textContent=j.signer?.mode||'none';}).catch(()=>{});
 const out=document.getElementById('out'); const tx=document.getElementById('tx');
 async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}); return r.json();}
-document.getElementById('plan').onclick=async()=>{out.textContent='Planning...'; out.textContent=JSON.stringify(await post('/plan',{text:msg.value,equityUsd:1000}),null,2);}
+document.getElementById('plan').onclick=async()=>{out.textContent='Planning...'; out.textContent=JSON.stringify(await post('/chat',{text:msg.value,equityUsd:Number(eq.value||0)}),null,2);}
 document.getElementById('quote').onclick=async()=>{out.textContent='Quoting...'; const j=await post('/quote',{inputMint:inputMint.value,outputMint:outputMint.value,amount:Number(amount.value),slippageBps:50}); lastQuote=j.quoteResponse||j.data?.quoteResponse||null; out.textContent=JSON.stringify(j,null,2);}
 document.getElementById('build').onclick=async()=>{out.textContent='Building...'; const j=await post('/build-swap',{quoteResponse:lastQuote,userPublicKey:user.value}); lastSwapTx=j.data?.swapTransaction||null; if(j.approvalId) lastApproval=j.approvalId; tx.textContent=lastSwapTx?('swapTransaction(base64) len='+lastSwapTx.length+' approvalId='+lastApproval):JSON.stringify(j,null,2); out.textContent=JSON.stringify(j,null,2);}
 document.getElementById('sim').onclick=async()=>{out.textContent='Simulating...'; const rpc=prompt('RPC URL (use mainnet RPC for Jupiter mainnet tx, or devnet for devnet tx):','https://api.mainnet-beta.solana.com')||undefined; out.textContent=JSON.stringify(await post('/simulate',{serializedTxBase64:lastSwapTx,approvalId:lastApproval,rpcUrl:rpc}),null,2);}
@@ -108,6 +109,15 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && req.url === "/plan") {
       const { text = "", equityUsd = 0 } = await readBody(req);
       return json(res, 200, await handleMessage(text, rules, Number(equityUsd)));
+    }
+    if (req.method === "POST" && req.url === "/chat") {
+      const b = await readBody(req);
+      const out = await proposeAction(String(b.text||""), { equityUsd: Number(b.equityUsd||0), rules });
+      // deterministic preflight on proposal
+      const plan = { skill: out.proposal.skill, summary: out.proposal.explanation.join(' '), amountUsd: out.proposal.amountUsd ?? undefined, targetProgram: out.proposal.targetProgram ?? undefined, requiresApproval: true as const, checks: [] as string[] };
+      const { preflight } = await import('./policy.js');
+      const pf = preflight(plan as any, rules, Number(b.equityUsd||0));
+      return json(res, 200, { ok:true, ...out, preflight: pf, gate: "SIMULATION_AND_EXPLICIT_APPROVAL_REQUIRED" });
     }
     if (req.method === "POST" && req.url === "/quote") {
       const b = await readBody(req);
@@ -169,7 +179,7 @@ const server = http.createServer(async (req, res) => {
       const j:any = await r.json();
       return json(res, 200, { ok:true, signature:sig, status:j.result?.value?.[0] ?? null });
     }
-    return json(res, 200, { ok: true, service: "gripmint-agent-core", devnetDefault: config.cluster !== "mainnet-beta", cluster: config.cluster, endpoints: ["/", "/plan", "/quote", "/build-swap", "/simulate", "/send", "/config", "/yields", "/price", "/vault/status", "/vault/initialize", "/vault/deposit", "/vault/delegate", "/vault/execute-strategy", "/vault/execute-transfer", "/tx/status"] });
+    return json(res, 200, { ok: true, service: "gripmint-agent-core", devnetDefault: config.cluster !== "mainnet-beta", cluster: config.cluster, endpoints: ["/", "/plan", "/quote", "/build-swap", "/simulate", "/send", "/config", "/yields", "/price", "/chat", "/vault/status", "/vault/initialize", "/vault/deposit", "/vault/delegate", "/vault/execute-strategy", "/vault/execute-transfer", "/tx/status"] });
   } catch (e: any) {
     return json(res, 500, { ok: false, error: e?.message || "error" });
   }

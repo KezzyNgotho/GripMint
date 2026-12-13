@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ActionPlan, Intent } from "./types.js";
 
-const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../skills");
+const SKILLS_DIR = fs.existsSync(path.resolve(process.cwd(), "skills")) ? path.resolve(process.cwd(), "skills") : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../skills");
 
 function loadSkill(name: string): string {
   const p = path.join(SKILLS_DIR, name, "SKILL.md");
