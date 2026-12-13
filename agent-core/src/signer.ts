@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { createKeyPairSignerFromBytes } from "@solana/kit";
 import { config } from "./config.js";
 
 export type SignerMode = "none" | "session-keypair-file";
@@ -16,3 +17,10 @@ export function loadKeypairBytes(path: string): Uint8Array | null {
   const raw = JSON.parse(fs.readFileSync(path, "utf8"));
   return Uint8Array.from(raw);
 }
+
+export async function getKeypairSignerFromPath(path: string) {
+  const bytes = loadKeypairBytes(path);
+  if (!bytes) throw new Error(`Keypair file not found: ${path}`);
+  return await createKeyPairSignerFromBytes(bytes);
+}
+
