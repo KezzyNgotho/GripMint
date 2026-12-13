@@ -1,0 +1,8 @@
+{
+  "name": "@gripmint/telegram-bot",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": { "dev": "tsx src/bot.ts", "typecheck": "tsc --noEmit" },
+  "dependencies": { "grammy": "^1.35.0", "dotenv": "^16.4.7" },
+  "devDependencies": { "tsx": "^4.19.3", "typescript": "^5.8.2" }
+}

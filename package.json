@@ -1,0 +1,9 @@
+{
+  "name": "gripmint",
+  "private": true,
+  "workspaces": ["agent-core", "channels/telegram-bot", "apps/web", "packages/sdk"],
+  "scripts": {
+    "test:program": "cargo test -p gripmint-vault",
+    "build:program": "cargo build-sbf --manifest-path programs/gripmint-vault/Cargo.toml --sbf-out-dir target/deploy --arch v0"
+  }
+}

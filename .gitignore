@@ -1,0 +1,23 @@
+# Solana/Anchor
+target/
+node_modules/
+.anchor/
+**/*.keypair.json
+!programs/gripmint-vault/target/deploy/gripmint_vault-keypair.json
+
+# Env/secrets
+.env
+.env.*
+!.env.example
+*.pem
+id.json
+
+# Logs
+*.log
+/tmp/
+
+# OS
+.DS_Store
+
+# Local skill install/cache
+.agents/
