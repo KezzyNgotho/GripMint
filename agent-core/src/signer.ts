@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { createKeyPairSignerFromBytes } from "@solana/kit";
+import { createKeychainSigner } from "@solana/keychain";
 import { config } from "./config.js";
 
 export type SignerMode = "none" | "session-keypair-file";
@@ -21,6 +22,9 @@ export function loadKeypairBytes(path: string): Uint8Array | null {
 export async function getKeypairSignerFromPath(path: string) {
   const bytes = loadKeypairBytes(path);
   if (!bytes) throw new Error(`Keypair file not found: ${path}`);
-  return await createKeyPairSignerFromBytes(bytes);
+
+  // Keychain is the managed-signing boundary: local file signers use the memory backend,
+  // while production can swap in AWS KMS, Vault, Turnkey, or another Keychain backend.
+  return await createKeychainSigner({ backend: "memory", privateKey: bytes }) as unknown as Awaited<ReturnType<typeof createKeyPairSignerFromBytes>>;
 }
 

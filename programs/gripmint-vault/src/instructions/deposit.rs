@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
 use anchor_spl::token_interface::{self, Mint, TokenAccount, TokenInterface, TransferChecked};
-use crate::{constants::*, state::Vault};
+use crate::{constants::*, error::GripMintError, state::Vault};
 
 #[derive(Accounts)]
 pub struct Deposit<'info> {
@@ -20,6 +20,7 @@ pub struct Deposit<'info> {
 }
 
 pub fn handle_deposit(ctx: Context<Deposit>, amount: u64) -> Result<()> {
+    require!(amount > 0, GripMintError::InvalidAmount);
     let cpi = CpiContext::new(
         ctx.accounts.token_program.key(),
         TransferChecked {

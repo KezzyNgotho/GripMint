@@ -27,6 +27,40 @@ impl Vault {
     }
 
     pub fn is_session_valid(&self, key: Pubkey, now: i64) -> bool {
-        self.session_active && self.session_key == key && (self.session_expires_at == 0 || now <= self.session_expires_at)
+        self.session_active
+            && self.session_key == key
+            && key != Pubkey::default()
+            && self.session_expires_at > now
+    }
+}
+
+#[account]
+#[derive(InitSpace)]
+pub struct VaultAssets {
+    pub vault: Pubkey,
+    pub usdc_mint: Pubkey,
+    pub wsol_mint: Pubkey,
+    pub usdc_account: Pubkey,
+    pub wsol_account: Pubkey,
+    pub sol_feed_id: [u8; 32],
+    pub max_oracle_age_sec: u32,
+    pub max_conf_bps: u16,
+    pub last_decision_hash: [u8; 32],
+    pub day_start_ts: i64,
+    pub day_start_equity_e6: u64,
+    pub bump: u8,
+    /// True when `last_decision_hash` is an approved-but-unconsumed decision
+    /// waiting for `execute_transfer`. False when it records the most recent
+    /// decision already executed by `execute_strategy_v2`.
+    pub last_decision_pending: bool,
+}
+
+impl VaultAssets {
+    pub fn is_configured(&self) -> bool {
+        self.usdc_mint != Pubkey::default()
+            && self.wsol_mint != Pubkey::default()
+            && self.usdc_account != Pubkey::default()
+            && self.wsol_account != Pubkey::default()
+            && self.sol_feed_id != [0u8; 32]
     }
 }

@@ -14,7 +14,7 @@ export type Intent = {
 };
 
 export type ActionPlan = {
-  skill: "safe-usdc-yield" | "crash-shield" | "smart-dca" | "explain-only";
+  skill: "safe-usdc-yield" | "crash-shield" | "smart-dca" | "wealth-guide" | "explain-only";
   summary: string;
   targetProgram?: string;
   amountUsd?: number;

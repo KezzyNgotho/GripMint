@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
 use anchor_spl::token_interface::{self, Mint, TokenAccount, TokenInterface, TransferChecked};
-use crate::{constants::*, state::Vault};
+use crate::{constants::*, error::GripMintError, state::Vault};
 
 #[derive(Accounts)]
 pub struct WithdrawOwner<'info> {
@@ -19,6 +19,7 @@ pub struct WithdrawOwner<'info> {
 }
 
 pub fn handle_withdraw_owner(ctx: Context<WithdrawOwner>, amount: u64) -> Result<()> {
+    require!(amount > 0, GripMintError::InvalidAmount);
     let vault_key = ctx.accounts.vault.key();
     let seeds = &[VAULT_AUTH_SEED, vault_key.as_ref(), &[ctx.accounts.vault.auth_bump]];
     let signer = &[&seeds[..]];
@@ -32,5 +33,21 @@ pub fn handle_withdraw_owner(ctx: Context<WithdrawOwner>, amount: u64) -> Result
         },
     ).with_signer(signer);
     token_interface::transfer_checked(cpi, amount, ctx.accounts.mint.decimals)?;
+    emit!(Withdrawn {
+        vault: vault_key,
+        owner: ctx.accounts.owner.key(),
+        mint: ctx.accounts.mint.key(),
+        amount,
+        ts: Clock::get()?.unix_timestamp,
+    });
     Ok(())
+}
+
+#[event]
+pub struct Withdrawn {
+    pub vault: Pubkey,
+    pub owner: Pubkey,
+    pub mint: Pubkey,
+    pub amount: u64,
+    pub ts: i64,
 }

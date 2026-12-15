@@ -4,6 +4,6 @@
   "type": "module",
   "main": "src/index.ts",
   "scripts": {"typecheck":"tsc --noEmit"},
-  "dependencies": {"@solana/kit":"^6.5.0"},
+  "dependencies": {"@solana/kit":"^8.6.0"},
   "devDependencies": {"typescript":"^5.8.2"}
 }

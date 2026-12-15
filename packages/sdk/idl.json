@@ -208,6 +208,130 @@
       ]
     },
     {
+      "name": "execute_strategy_v2",
+      "discriminator": [
+        56,
+        31,
+        85,
+        112,
+        174,
+        46,
+        11,
+        21
+      ],
+      "accounts": [
+        {
+          "name": "session",
+          "signer": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault.owner",
+                "account": "Vault"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116,
+                  45,
+                  97,
+                  117,
+                  116,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_assets",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116,
+                  45,
+                  97,
+                  115,
+                  115,
+                  101,
+                  116,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              }
+            ]
+          }
+        },
+        {
+          "name": "usdc_mint"
+        },
+        {
+          "name": "wsol_mint"
+        },
+        {
+          "name": "vault_usdc",
+          "writable": true
+        },
+        {
+          "name": "vault_wsol",
+          "writable": true
+        },
+        {
+          "name": "price_update"
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "StrategyParamsV2"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "execute_transfer",
       "discriminator": [
         233,
@@ -274,6 +398,35 @@
           }
         },
         {
+          "name": "vault_assets",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116,
+                  45,
+                  97,
+                  115,
+                  115,
+                  101,
+                  116,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              }
+            ]
+          }
+        },
+        {
           "name": "mint"
         },
         {
@@ -296,6 +449,15 @@
         {
           "name": "amount",
           "type": "u64"
+        },
+        {
+          "name": "decision_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
         }
       ]
     },
@@ -378,6 +540,221 @@
               "name": "VaultRules"
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "migrate_assets",
+      "discriminator": [
+        216,
+        27,
+        113,
+        14,
+        142,
+        205,
+        124,
+        250
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "vault"
+          ]
+        },
+        {
+          "name": "vault",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_assets",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116,
+                  45,
+                  97,
+                  115,
+                  115,
+                  101,
+                  116,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "set_assets",
+      "discriminator": [
+        133,
+        157,
+        142,
+        223,
+        213,
+        231,
+        238,
+        228
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "vault"
+          ]
+        },
+        {
+          "name": "vault",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_assets",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116,
+                  45,
+                  97,
+                  115,
+                  115,
+                  101,
+                  116,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "config",
+          "type": {
+            "defined": {
+              "name": "VaultAssetConfig"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "set_paused",
+      "discriminator": [
+        91,
+        60,
+        125,
+        192,
+        176,
+        225,
+        166,
+        218
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "vault"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "paused",
+          "type": "bool"
         }
       ]
     },
@@ -538,6 +915,19 @@
         117,
         119
       ]
+    },
+    {
+      "name": "VaultAssets",
+      "discriminator": [
+        129,
+        160,
+        227,
+        197,
+        68,
+        71,
+        149,
+        244
+      ]
     }
   ],
   "events": [
@@ -555,6 +945,19 @@
       ]
     },
     {
+      "name": "SessionDelegated",
+      "discriminator": [
+        196,
+        91,
+        183,
+        117,
+        146,
+        74,
+        195,
+        49
+      ]
+    },
+    {
       "name": "StrategyExecuted",
       "discriminator": [
         18,
@@ -568,6 +971,19 @@
       ]
     },
     {
+      "name": "StrategyExecutedV2",
+      "discriminator": [
+        112,
+        50,
+        230,
+        78,
+        139,
+        35,
+        240,
+        146
+      ]
+    },
+    {
       "name": "StrategyTransferExecuted",
       "discriminator": [
         237,
@@ -578,6 +994,32 @@
         117,
         69,
         182
+      ]
+    },
+    {
+      "name": "VaultPauseChanged",
+      "discriminator": [
+        60,
+        211,
+        15,
+        230,
+        20,
+        200,
+        83,
+        133
+      ]
+    },
+    {
+      "name": "Withdrawn",
+      "discriminator": [
+        20,
+        89,
+        223,
+        198,
+        194,
+        124,
+        219,
+        13
       ]
     }
   ],
@@ -631,6 +1073,106 @@
       "code": 6009,
       "name": "MathOverflow",
       "msg": "Math overflow"
+    },
+    {
+      "code": 6010,
+      "name": "StaleOracle",
+      "msg": "Oracle feed is stale"
+    },
+    {
+      "code": 6011,
+      "name": "InvalidOracleFeed",
+      "msg": "Oracle feed does not match the configured SOL/USD feed"
+    },
+    {
+      "code": 6012,
+      "name": "UnverifiedOracle",
+      "msg": "Oracle update is not sufficiently verified"
+    },
+    {
+      "code": 6013,
+      "name": "InvalidOraclePrice",
+      "msg": "Oracle price is invalid"
+    },
+    {
+      "code": 6014,
+      "name": "ExcessiveOracleUncertainty",
+      "msg": "Oracle confidence interval is too wide"
+    },
+    {
+      "code": 6015,
+      "name": "InvalidAssetConfig",
+      "msg": "Vault asset configuration is invalid or incomplete"
+    },
+    {
+      "code": 6016,
+      "name": "InvalidAssetAccount",
+      "msg": "Asset account does not match the configured vault asset"
+    },
+    {
+      "code": 6017,
+      "name": "InvalidEquity",
+      "msg": "Verified equity is zero"
+    },
+    {
+      "code": 6018,
+      "name": "MissingDecisionHash",
+      "msg": "A non-zero decision hash is required"
+    },
+    {
+      "code": 6019,
+      "name": "LegacyPathDisabled",
+      "msg": "Legacy execute path is disabled"
+    },
+    {
+      "code": 6020,
+      "name": "DecisionHashAlreadyUsed",
+      "msg": "Decision hash has already been used"
+    },
+    {
+      "code": 6021,
+      "name": "InvalidAmount",
+      "msg": "Action amount must be greater than zero"
+    },
+    {
+      "code": 6022,
+      "name": "InvalidSessionKey",
+      "msg": "Session key must be a non-default pubkey"
+    },
+    {
+      "code": 6023,
+      "name": "InvalidSessionExpiry",
+      "msg": "Session expiry must be in the future and within the maximum TTL"
+    },
+    {
+      "code": 6024,
+      "name": "InvalidDestination",
+      "msg": "Transfer destination is not the owner or a configured vault account"
+    },
+    {
+      "code": 6025,
+      "name": "DecisionNotApproved",
+      "msg": "No matching approved decision hash; run execute_strategy_v2 first"
+    },
+    {
+      "code": 6026,
+      "name": "InvalidCpiTarget",
+      "msg": "CPI target program is invalid for this instruction"
+    },
+    {
+      "code": 6027,
+      "name": "InvalidCpiData",
+      "msg": "CPI instruction data or account list exceeds the allowed bounds"
+    },
+    {
+      "code": 6028,
+      "name": "InvalidCpiAccount",
+      "msg": "CPI account list contains a disallowed account"
+    },
+    {
+      "code": 6029,
+      "name": "CpiAmountExceeded",
+      "msg": "CPI spent more than the approved amount_in"
     }
   ],
   "types": [
@@ -650,6 +1192,38 @@
           {
             "name": "amount",
             "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SessionDelegated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "session_key",
+            "type": "pubkey"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          },
+          {
+            "name": "can_rebalance",
+            "type": "bool"
+          },
+          {
+            "name": "ts",
+            "type": "i64"
           }
         ]
       }
@@ -679,6 +1253,20 @@
       }
     },
     {
+      "name": "StrategyAsset",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Usdc"
+          },
+          {
+            "name": "Wsol"
+          }
+        ]
+      }
+    },
+    {
       "name": "StrategyExecuted",
       "type": {
         "kind": "struct",
@@ -703,6 +1291,139 @@
       }
     },
     {
+      "name": "StrategyExecutedV2",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "session_key",
+            "type": "pubkey"
+          },
+          {
+            "name": "target",
+            "type": "pubkey"
+          },
+          {
+            "name": "decision_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "pre_equity_e6",
+            "type": "u64"
+          },
+          {
+            "name": "post_equity_e6",
+            "type": "u64"
+          },
+          {
+            "name": "amount_in",
+            "type": "u64"
+          },
+          {
+            "name": "spent_in",
+            "type": "u64"
+          },
+          {
+            "name": "received_out",
+            "type": "u64"
+          },
+          {
+            "name": "notional_e6",
+            "type": "u64"
+          },
+          {
+            "name": "asset",
+            "type": "u8"
+          },
+          {
+            "name": "cpi_executed",
+            "type": "bool"
+          },
+          {
+            "name": "sol_price_e6",
+            "type": "u64"
+          },
+          {
+            "name": "sol_conf_e6",
+            "type": "u64"
+          },
+          {
+            "name": "oracle_publish_time",
+            "type": "i64"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "StrategyParamsV2",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "target_program",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount_in",
+            "docs": [
+              "Input amount in the selected asset's native decimals (USDC 6dp or wSOL 9dp)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "decision_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "asset",
+            "type": {
+              "defined": {
+                "name": "StrategyAsset"
+              }
+            }
+          },
+          {
+            "name": "execute_via_cpi",
+            "docs": [
+              "When true, forward `ix_data` to `target_program` with remaining accounts and",
+              "verify the post-CPI balance delta. When false, only attest the decision hash",
+              "for a follow-up `execute_transfer`."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "ix_data",
+            "docs": [
+              "Instruction data for the target program (must be empty when not executing)."
+            ],
+            "type": "bytes"
+          }
+        ]
+      }
+    },
+    {
       "name": "StrategyTransferExecuted",
       "type": {
         "kind": "struct",
@@ -718,6 +1439,15 @@
           {
             "name": "amount",
             "type": "u64"
+          },
+          {
+            "name": "decision_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           },
           {
             "name": "ts",
@@ -797,6 +1527,146 @@
       }
     },
     {
+      "name": "VaultAssetConfig",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "usdc_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "wsol_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "usdc_account",
+            "type": "pubkey"
+          },
+          {
+            "name": "wsol_account",
+            "type": "pubkey"
+          },
+          {
+            "name": "sol_feed_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "max_oracle_age_sec",
+            "type": "u32"
+          },
+          {
+            "name": "max_conf_bps",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VaultAssets",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "usdc_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "wsol_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "usdc_account",
+            "type": "pubkey"
+          },
+          {
+            "name": "wsol_account",
+            "type": "pubkey"
+          },
+          {
+            "name": "sol_feed_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "max_oracle_age_sec",
+            "type": "u32"
+          },
+          {
+            "name": "max_conf_bps",
+            "type": "u16"
+          },
+          {
+            "name": "last_decision_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "day_start_ts",
+            "type": "i64"
+          },
+          {
+            "name": "day_start_equity_e6",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "last_decision_pending",
+            "docs": [
+              "True when `last_decision_hash` is an approved-but-unconsumed decision",
+              "waiting for `execute_transfer`. False when it records the most recent",
+              "decision already executed by `execute_strategy_v2`."
+            ],
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VaultPauseChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "paused",
+            "type": "bool"
+          },
+          {
+            "name": "ts",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
       "name": "VaultRules",
       "type": {
         "kind": "struct",
@@ -818,6 +1688,34 @@
             "type": {
               "vec": "pubkey"
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Withdrawn",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "ts",
+            "type": "i64"
           }
         ]
       }

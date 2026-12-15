@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
-import { Address, createKeyPairSignerFromBytes, getAddressEncoder, getProgramDerivedAddress, getUtf8Encoder } from "@solana/kit";
+import { Address, getAddressDecoder, getAddressEncoder, getProgramDerivedAddress, getUtf8Encoder } from "@solana/kit";
 import { config } from "./config.js";
-import { loadKeypairBytes } from "./signer.js";
+import { loadKeypairBytes, getKeypairSignerFromPath } from "./signer.js";
 
 // Minimal Anchor-compatible helpers (no @coral-xyz/anchor dependency needed for this MVP).
 const te = new TextEncoder();
@@ -28,6 +28,18 @@ export function encVaultRules(r: VaultRules) {
 export function encStrategyAction(a: { targetProgram: string; amount: bigint; currentEquity: bigint; expectedOutAmount: bigint }) {
   return Buffer.concat([encPubkey(a.targetProgram), encU64(a.amount), encU64(a.currentEquity), encU64(a.expectedOutAmount)]);
 }
+export function encVaultAssetConfig(c: { usdcMint: string; wsolMint: string; usdcAccount: string; wsolAccount: string; solFeedId: Uint8Array | number[]; maxOracleAgeSec: number; maxConfBps: number }) {
+  const feed = Buffer.from(c.solFeedId as any);
+  if (feed.length !== 32) throw new Error("solFeedId must be 32 bytes");
+  return Buffer.concat([encPubkey(c.usdcMint), encPubkey(c.wsolMint), encPubkey(c.usdcAccount), encPubkey(c.wsolAccount), feed, u32(c.maxOracleAgeSec), encU16(c.maxConfBps)]);
+}
+export function encStrategyParamsV2(p: { targetProgram: string; amountIn: bigint; decisionHash: string; asset?: "usdc" | "wsol"; executeViaCpi?: boolean; ixData?: Uint8Array | number[] }) {
+  const hash = Buffer.from(p.decisionHash, "hex");
+  if (hash.length !== 32) throw new Error("decisionHash must be 32 bytes");
+  const ixData = Buffer.from(p.ixData ?? []);
+  if (ixData.length > 1024) throw new Error("ixData exceeds 1024 bytes");
+  return Buffer.concat([encPubkey(p.targetProgram), encU64(p.amountIn), hash, encU8(p.asset === "wsol" ? 1 : 0), encBool(Boolean(p.executeViaCpi)), u32(ixData.length), ixData]);
+}
 
 export const PROGRAM_ID = config.programId as Address;
 export const SYSTEM_PROGRAM = "11111111111111111111111111111111" as Address;
@@ -38,16 +50,17 @@ export async function deriveVault(owner: Address) {
 export async function deriveVaultAuthority(vault: Address) {
   return getProgramDerivedAddress({ programAddress: PROGRAM_ID, seeds: [getUtf8Encoder().encode("vault-auth"), getAddressEncoder().encode(vault)] });
 }
+export async function deriveVaultAssets(vault: Address) {
+  return getProgramDerivedAddress({ programAddress: PROGRAM_ID, seeds: [getUtf8Encoder().encode("vault-assets"), getAddressEncoder().encode(vault)] });
+}
 
 export async function loadSessionSigner() {
-  const bytes = loadKeypairBytes(config.sessionKeypairPath);
-  if (!bytes) return null;
-  return await createKeyPairSignerFromBytes(bytes);
+  if (!config.sessionKeypairPath) return null;
+  try { return await getKeypairSignerFromPath(config.sessionKeypairPath); } catch { return null; }
 }
 export async function loadOwnerSigner() {
-  const bytes = loadKeypairBytes(config.ownerKeypairPath);
-  if (!bytes) return null;
-  return await createKeyPairSignerFromBytes(bytes);
+  if (!config.ownerKeypairPath) return null;
+  try { return await getKeypairSignerFromPath(config.ownerKeypairPath); } catch { return null; }
 }
 export function hasSessionSigner() { return !!loadKeypairBytes(config.sessionKeypairPath); }
 export function hasOwnerSigner() { return !!loadKeypairBytes(config.ownerKeypairPath); }
@@ -55,10 +68,18 @@ export function hasOwnerSigner() { return !!loadKeypairBytes(config.ownerKeypair
 export const ix = {
   initializeVault(rules: VaultRules) { return Buffer.concat([sighash("initialize_vault"), encVaultRules(rules)]); },
   setRules(rules: VaultRules) { return Buffer.concat([sighash("set_rules"), encVaultRules(rules)]); },
+  setPaused(paused: boolean) { return Buffer.concat([sighash("set_paused"), encBool(paused)]); },
   delegateSession(sessionKey: string, expiresAt: bigint, canRebalance: boolean) { return Buffer.concat([sighash("delegate_session"), encPubkey(sessionKey), encI64(expiresAt), encBool(canRebalance)]); },
   deposit(amount: bigint) { return Buffer.concat([sighash("deposit"), encU64(amount)]); },
   executeStrategy(a: { targetProgram: string; amount: bigint; currentEquity: bigint; expectedOutAmount: bigint }) { return Buffer.concat([sighash("execute_strategy"), encStrategyAction(a)]); },
-  executeTransfer(targetProgram: string, amount: bigint) { return Buffer.concat([sighash("execute_transfer"), encPubkey(targetProgram), encU64(amount)]); },
+  setAssets(c: { usdcMint: string; wsolMint: string; usdcAccount: string; wsolAccount: string; solFeedId: Uint8Array | number[]; maxOracleAgeSec: number; maxConfBps: number }) { return Buffer.concat([sighash("set_assets"), encVaultAssetConfig(c)]); },
+  executeStrategyV2(p: { targetProgram: string; amountIn: bigint; decisionHash: string; asset?: "usdc" | "wsol"; executeViaCpi?: boolean; ixData?: Uint8Array | number[] }) { return Buffer.concat([sighash("execute_strategy_v2"), encStrategyParamsV2(p)]); },
+  migrateAssets() { return Buffer.concat([sighash("migrate_assets")]); },
+  executeTransfer(targetProgram: string, amount: bigint, decisionHash: string) {
+    const hash = Buffer.from(decisionHash, "hex");
+    if (hash.length !== 32) throw new Error("decisionHash must be 32 bytes");
+    return Buffer.concat([sighash("execute_transfer"), encPubkey(targetProgram), encU64(amount), hash]);
+  },
   withdrawOwner(amount: bigint) { return Buffer.concat([sighash("withdraw_owner"), encU64(amount)]); },
 };
 
@@ -78,4 +99,23 @@ export async function decodeVaultAccount(dataBase64: string) {
   const paused=bool(); const bump=u8v(); const authBump=u8v();
   const len=d.readUInt32LE(o); o+=4; const allowedPrograms=[] as string[]; for(let i=0;i<len;i++) allowedPrograms.push(decAddr());
   return { owner, sessionKey, sessionExpiresAt, sessionActive, sessionCanRebalance, dailyLossBps, maxPositionBps, cooldownSecs, lastActionTs, dayStartTs, dayStartEquity, paused, bump, authBump, allowedPrograms };
+}
+
+export function decodeVaultAssetsAccount(dataBase64: string) {
+  const raw = Buffer.from(dataBase64, "base64");
+  const d = raw.subarray(8);
+  let o = 0;
+  const decAddr = () => { const v = getAddressDecoder().decode(d.subarray(o, o + 32)); o += 32; return String(v); };
+  const bytes32 = () => { const v = d.subarray(o, o + 32); o += 32; return Buffer.from(v).toString("hex"); };
+  const u32v = () => { const v = d.readUInt32LE(o); o += 4; return v; };
+  const u16v = () => { const v = d.readUInt16LE(o); o += 2; return v; };
+  const u8v = () => d[o++];
+  return {
+    vault: decAddr(), usdcMint: decAddr(), wsolMint: decAddr(), usdcAccount: decAddr(), wsolAccount: decAddr(),
+    solFeedId: bytes32(), maxOracleAgeSec: u32v(), maxConfBps: u16v(), lastDecisionHash: bytes32(),
+    dayStartTs: (() => { const v = d.readBigInt64LE(o); o += 8; return v.toString(); })(),
+    dayStartEquityE6: (() => { const v = d.readBigUInt64LE(o); o += 8; return v.toString(); })(),
+    bump: u8v(),
+    lastDecisionPending: u8v() === 1,
+  };
 }

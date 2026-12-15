@@ -24,3 +24,13 @@ id.json
 # keypairs
 *.keypair.json
 *session*.json
+# agent-core local persistent state (rules/receipts/links)
+.gripmint-state.json
+.gripmint-state.json.*.tmp
+.gripmint-decisions/
+.gripmint-memory.json
+.gripmint-memory.json.*.tmp
+.gripmint-skill-registry.json
+.gripmint-skill-registry.json.*.tmp
+.gripmint-breakers.json
+.gripmint-breakers.json.*.tmp

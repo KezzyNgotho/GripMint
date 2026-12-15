@@ -14,6 +14,7 @@ cluster = "localnet"
 wallet = "~/.config/solana/id.json"
 
 [scripts]
-test = "cargo test"
+# Legacy suite needs the legacy-execute feature (see package.json test:program).
+test = "cargo test -p gripmint-vault --features legacy-execute"
 
 [hooks]

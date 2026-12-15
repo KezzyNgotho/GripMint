@@ -2,7 +2,7 @@ import type { ActionPlan, VaultRules } from "./types.js";
 
 export function preflight(plan: ActionPlan, rules: VaultRules, currentEquityUsd: number): { ok: boolean; reasons: string[] } {
   const reasons: string[] = [];
-  if (plan.skill === "explain-only") return { ok: true, reasons };
+  if (plan.skill === "explain-only" || plan.skill === "wealth-guide") return { ok: true, reasons };
   if (!plan.targetProgram) reasons.push("missing target program");
   if (plan.targetProgram && !rules.allowedPrograms.includes(plan.targetProgram)) reasons.push("target not whitelisted");
   if ((plan.amountUsd ?? 0) <= 0) reasons.push("amount must be > 0");

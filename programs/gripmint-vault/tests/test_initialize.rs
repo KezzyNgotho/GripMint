@@ -11,6 +11,12 @@ use {
     solana_transaction::versioned::VersionedTransaction,
 };
 
+/// Must match the feature flavor under test (see test_guardrails.rs).
+#[cfg(feature = "legacy-execute")]
+const SO: &[u8] = include_bytes!("../../../target/deploy-test-legacy/gripmint_vault.so");
+#[cfg(not(feature = "legacy-execute"))]
+const SO: &[u8] = include_bytes!("../../../target/deploy-test-prod/gripmint_vault.so");
+
 fn send(svm: &mut LiteSVM, payer: &Keypair, ixs: Vec<Instruction>) -> litesvm::types::TransactionResult {
     let blockhash = svm.latest_blockhash();
     let msg = Message::new_with_blockhash(&ixs, Some(&payer.pubkey()), &blockhash);
@@ -18,8 +24,7 @@ fn send(svm: &mut LiteSVM, payer: &Keypair, ixs: Vec<Instruction>) -> litesvm::t
     svm.send_transaction(tx)
 }
 
-#[test]
-fn test_initialize_and_guardrails() {
+fn setup() -> (LiteSVM, Pubkey, Keypair, Keypair, Pubkey) {
     let program_id = gripmint_vault::id();
     let owner = Keypair::new();
     let session = Keypair::new();
@@ -27,8 +32,7 @@ fn test_initialize_and_guardrails() {
     let (vault_auth, _) = Pubkey::find_program_address(&[gripmint_vault::constants::VAULT_AUTH_SEED, vault.as_ref()], &program_id);
 
     let mut svm = LiteSVM::new();
-    let bytes = include_bytes!("../../../target/deploy/gripmint_vault.so");
-    svm.add_program(program_id, bytes).unwrap();
+    svm.add_program(program_id, SO).unwrap();
     svm.airdrop(&owner.pubkey(), 2_000_000_000).unwrap();
     svm.airdrop(&session.pubkey(), 1_000_000_000).unwrap();
 
@@ -53,20 +57,34 @@ fn test_initialize_and_guardrails() {
     let res = send(&mut svm, &owner, vec![init_ix]);
     assert!(res.is_ok(), "init failed: {:?}", res.err());
 
-    let acct = svm.get_account(&vault).unwrap();
-    let mut data: &[u8] = &acct.data;
-    let v = gripmint_vault::state::Vault::try_deserialize(&mut data).unwrap();
-    assert_eq!(v.owner, owner.pubkey());
-    assert_eq!(v.daily_loss_bps, 300);
-    assert!(!v.session_active);
-
-    // delegate session
     let del_ix = Instruction::new_with_bytes(
         program_id,
         &gripmint_vault::instruction::DelegateSession { session_key: session.pubkey(), expires_at: 0, can_rebalance: true }.data(),
         gripmint_vault::accounts::DelegateSession { owner: owner.pubkey(), vault }.to_account_metas(None),
     );
     assert!(send(&mut svm, &owner, vec![del_ix]).is_ok());
+
+    (svm, program_id, owner, session, vault)
+}
+
+#[test]
+fn initialize_and_delegate_state() {
+    let (svm, _program_id, owner, _session, vault) = setup();
+
+    let acct = svm.get_account(&vault).unwrap();
+    let mut data: &[u8] = &acct.data;
+    let v = gripmint_vault::state::Vault::try_deserialize(&mut data).unwrap();
+    assert_eq!(v.owner, owner.pubkey());
+    assert_eq!(v.daily_loss_bps, 300);
+    assert!(v.session_active, "delegate must activate the session");
+    assert!(!v.paused);
+}
+
+/// Legacy whitelist guardrail: only meaningful against a legacy-enabled build.
+#[cfg(feature = "legacy-execute")]
+#[test]
+fn legacy_whitelist_guardrail() {
+    let (mut svm, program_id, _owner, session, vault) = setup();
 
     // unauthorized program should fail
     let bad_action = gripmint_vault::instructions::StrategyAction {

@@ -6,7 +6,7 @@ const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 const SOL = "So11111111111111111111111111111111111111112";
 const JUP = () => config.jupiterBaseUrl;
 
-export async function getPricePyth(symbol: string): Promise<ToolResult<{ symbol: string; price: number; confidence: number; source: string }>> {
+export async function getPricePyth(symbol: string): Promise<ToolResult<{ symbol: string; price: number; confidence: number; source: string; publishTime?: number }>> {
   if (!symbol) return { ok: false, error: "symbol required" };
   try {
     const ids: Record<string, string> = {
@@ -25,7 +25,8 @@ export async function getPricePyth(symbol: string): Promise<ToolResult<{ symbol:
         const j: any = await r.json();
         const p = j?.parsed?.[0]?.price || j?.[0]?.price;
         if (p?.price !== undefined && p?.expo !== undefined) {
-          return { ok: true, data: { symbol, price: Number(p.price) * Math.pow(10, Number(p.expo)), confidence: Number(p.conf ?? 0) * Math.pow(10, Number(p.expo)), source: "pyth-hermes" } };
+          const publishTime = Number(p.publish_time ?? p.publishTime ?? 0) || undefined;
+          return { ok: true, data: { symbol, price: Number(p.price) * Math.pow(10, Number(p.expo)), confidence: Number(p.conf ?? 0) * Math.pow(10, Number(p.expo)), source: "pyth-hermes", publishTime } };
         }
       }
       // Public fallback for SOL/USD

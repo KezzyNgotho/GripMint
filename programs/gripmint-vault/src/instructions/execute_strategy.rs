@@ -16,14 +16,18 @@ pub struct ExecuteStrategy<'info> {
     pub vault: Account<'info, Vault>,
 }
 
+/// Legacy path: trusts caller-supplied `current_equity`. Disabled in every
+/// production build; only the `legacy-execute` test feature runs the body.
+#[allow(unreachable_code)]
 pub fn handle_execute_strategy(ctx: Context<ExecuteStrategy>, action: StrategyAction) -> Result<()> {
+    require!(LEGACY_EXECUTE_ENABLED, GripMintError::LegacyPathDisabled);
     let v = &mut ctx.accounts.vault;
     let now = Clock::get()?.unix_timestamp;
     require!(!v.paused, GripMintError::Unauthorized);
     require!(v.is_session_valid(ctx.accounts.session.key(), now), GripMintError::SessionNotActive);
     require!(v.session_can_rebalance, GripMintError::ScopeNotAllowed);
     require!(v.allowed_programs.iter().any(|p| p == &action.target_program), GripMintError::ProtocolNotWhitelisted);
-    require!(v.cooldown_secs <= 0 || v.last_action_ts == 0 || now - v.last_action_ts >= v.cooldown_secs, GripMintError::CooldownNotElapsed);
+    require!(v.cooldown_secs <= 0 || v.last_action_ts == 0 || now.saturating_sub(v.last_action_ts) >= v.cooldown_secs, GripMintError::CooldownNotElapsed);
 
     // daily loss guard first (do not reset snapshot on a losing day)
     let initialized = v.day_start_ts != 0 || v.day_start_equity != 0;

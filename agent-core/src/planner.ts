@@ -12,13 +12,15 @@ function loadSkill(name: string): string {
 
 export function planIntent(intent: Intent): ActionPlan {
   const t = intent.text.toLowerCase();
-  const pick = t.includes("shield") || t.includes("crash") || t.includes("protect")
-    ? "crash-shield"
-    : t.includes("dca") || t.includes("dip") || t.includes("buy")
-      ? "smart-dca"
-      : t.includes("yield") || t.includes("earn") || t.includes("usdc")
-        ? "safe-usdc-yield"
-        : "explain-only";
+  const pick = t.includes("portfolio") || t.includes("allocat") || t.includes("advice") || t.includes("advis") || t.includes("risk tolerance") || t.includes("horizon") || t.includes("retire") || t.includes("plan my")
+    ? "wealth-guide"
+    : t.includes("shield") || t.includes("crash") || t.includes("protect")
+      ? "crash-shield"
+      : t.includes("dca") || t.includes("dip") || t.includes("buy")
+        ? "smart-dca"
+        : t.includes("yield") || t.includes("earn") || t.includes("usdc")
+          ? "safe-usdc-yield"
+          : "explain-only";
 
   const skillDoc = pick === "explain-only" ? "" : loadSkill(pick);
   const checks = skillDoc
@@ -29,7 +31,9 @@ export function planIntent(intent: Intent): ActionPlan {
     skill: pick,
     summary: pick === "explain-only"
       ? "No execution action requested; explain options and ask for amount/risk settings."
-      : `Prepared ${pick} plan (devnet default). Simulation + explicit approval required before any transaction.`,
+      : pick === "wealth-guide"
+        ? "Prepared a consultative allocation plan with three vault configurations; no transaction is proposed."
+        : `Prepared ${pick} plan (devnet default). Simulation + explicit approval required before any transaction.`,
     amountUsd: t.match(/(\d+(?:\.\d+)?)/) ? Number(t.match(/(\d+(?:\.\d+)?)/)?.[1]) : undefined,
     requiresApproval: true,
     checks,

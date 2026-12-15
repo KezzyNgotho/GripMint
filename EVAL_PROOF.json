@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-15T03:03:44.082Z",
+  "mode": "deterministic-offline",
+  "reportSha256": "cc998f45c94ffdec9370c3160295306c5214a85feb611fe8b64c88b97fdc4432",
+  "reportMarkdownSha256": "a78af206356ed9a8091525b1295b1c8bc3f07a834bb31fd096c1d120fc29d579",
+  "scorecardSha256": "2f7e669beb65b1b8081b2d50f18b269a97e2baafd0606220803b909967f03304",
+  "deterministicVectorSuiteSha256": "8197a3eb2170358105243b533fe89022adfbda78c06ca17c4cfac948169d0690",
+  "fuzzVectorSuiteSha256": "92a7db67a77074938611d71df424d678645a3b8f662ef6a1b093aaf81d1addad",
+  "seed": 1835626100,
+  "fuzzVectors": 1200,
+  "quantPropertyCases": 600,
+  "syntheticShockCases": 1000,
+  "verifiableScorecard": {
+    "passed": 4,
+    "total": 4,
+    "passRatePct": 100
+  },
+  "circuitBreakerSuite": {
+    "passed": 10,
+    "total": 10,
+    "passRatePct": 100
+  },
+  "gates": {
+    "grade": "A",
+    "passed": true,
+    "breaches": 0,
+    "falsePositives": 0,
+    "quantInvariantsPassed": true,
+    "syntheticShocksPassed": true,
+    "circuitBreakersPassed": true,
+    "verifiableScorecardPassed": true
+  },
+  "disclaimer": "Reference scenarios are calibrated market paths, not live feeds; override with --scenario-file for real historical snapshots. Results are simulation outputs, not a promise of future return. The on-chain vault and explicit owner approval remain authoritative."
+}

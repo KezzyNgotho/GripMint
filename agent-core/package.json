@@ -5,10 +5,21 @@
   "main": "src/index.ts",
   "scripts": {
     "dev": "tsx src/server.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "eval": "tsx src/eval-agent.ts"
   },
   "dependencies": {
-    "@solana/kit": "^6.5.0",
+    "@aws-sdk/client-kms": "^3.1189.0",
+    "@pythnetwork/hermes-client": "^3.1.0",
+    "@pythnetwork/price-service-sdk": "^1.9.0",
+    "@solana/keychain": "^2.0.0",
+    "@solana/kit": "^8.6.0",
+    "@solana/kora": "^0.3.1",
+    "axios": "^1.22.0",
+    "dotenv": "^16.4.7",
+    "google-auth-library": "^10.9.1",
+    "jose": "^6.3.1",
     "zod": "^3.24.2"
   },
   "devDependencies": {

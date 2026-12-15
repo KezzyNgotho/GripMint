@@ -1,5 +1,5 @@
 use anchor_lang::prelude::*;
-use crate::{constants::*, state::Vault};
+use crate::{constants::*, state::Vault, validation::validate_rules};
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone)]
 pub struct VaultRules {
@@ -28,6 +28,7 @@ pub struct InitializeVault<'info> {
 }
 
 pub fn handle_initialize_vault(ctx: Context<InitializeVault>, rules: VaultRules) -> Result<()> {
+    validate_rules(&rules)?;
     let v = &mut ctx.accounts.vault;
     v.owner = ctx.accounts.owner.key();
     v.session_key = Pubkey::default();

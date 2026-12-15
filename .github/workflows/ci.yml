@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  typescript:
+    name: TypeScript (typecheck + unit tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:agent
+
+  rust-program:
+    name: Anchor program (LiteSVM tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.89.0
+          components: rustfmt, clippy
+      - name: Install Agave toolchain (SBF)
+        run: |
+          curl -sSfL https://release.anza.xyz/v2.3.13/install | sh
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - name: Build program (SBPF) and run LiteSVM tests
+        run: |
+          # Legacy-enabled flavor (arch v0 for LiteSVM): full guardrail suite.
+          cargo-build-sbf --manifest-path programs/gripmint-vault/Cargo.toml --features legacy-execute --sbf-out-dir target/deploy-test-legacy --arch v0 --tools-version v1.53
+          cargo test -p gripmint-vault --features legacy-execute
+          # Production flavor, legacy disabled: proves execute_strategy always errors.
+          cargo-build-sbf --manifest-path programs/gripmint-vault/Cargo.toml --sbf-out-dir target/deploy-test-prod --arch v0 --tools-version v1.53
+          cargo test -p gripmint-vault
+          # Deploy artifact (arch v3) must still compile with default features.
+          cargo-build-sbf --manifest-path programs/gripmint-vault/Cargo.toml --sbf-out-dir target/deploy --arch v3 --tools-version v1.53

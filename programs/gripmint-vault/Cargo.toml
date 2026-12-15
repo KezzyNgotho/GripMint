@@ -11,6 +11,9 @@ name = "gripmint_vault"
 
 [features]
 default = []
+# Enables the legacy caller-supplied-equity execute_strategy body so the
+# LiteSVM guardrail tests can exercise it. NEVER enable for deploy builds.
+legacy-execute = []
 cpi = ["no-entrypoint"]
 no-entrypoint = []
 no-log-ix-name = []
@@ -21,8 +24,9 @@ custom-panic = []
 
 
 [dependencies]
-anchor-lang = "1.0.2"
-anchor-spl = "1.0.2"
+anchor-lang = { version = "1.2.2", features = ["init-if-needed"] }
+anchor-spl = "1.2.2"
+pyth-solana-receiver-sdk = "2.0.0"
 
 [dev-dependencies]
 litesvm = "0.10.0"

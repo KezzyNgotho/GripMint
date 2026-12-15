@@ -1,13 +1,29 @@
-# Status (MVP pass)
+# Status
 
 ## Done
-1. **Vault guardrails (Anchor + LiteSVM):** `initialize_vault`, `set_rules`, `delegate_session`, `deposit`, `execute_strategy` (policy-gated), `execute_transfer` (vault PDA token transfer CPI), `withdraw_owner`. Tests cover unauthorized program, position cap, daily loss, expiry, cooldown.
-2. **SDK/IDL artifact:** `target/idl/gripmint_vault.json` generated (`anchor idl build`).
-3. **Agent core:** intent planner loads skill by intent, deterministic preflight policy, MCP tool stubs (Pyth/Jupiter/yields/simulate), HTTP `/plan` endpoint.
-4. **Telegram MVP:** bot commands `/start /rules /status /approve`; messages routed to agent-core; responses include plan + preflight + explicit approval gate.
+1. **On-chain vault (Anchor + LiteSVM):** `initialize_vault`, `set_rules`, `set_paused`, `delegate_session`, `deposit`, `execute_strategy` (policy-gated), `set_assets`, `execute_strategy_v2` (verified equity + Pyth), `execute_transfer` (vault PDA token transfer CPI), `migrate_assets`, `withdraw_owner`. `execute_strategy_v2` can CPI into an owner-whitelisted target and enforces `spent_in <= amount_in`, pinned-account hygiene, and a post-CPI equity/loss bound. Guards cover pause, whitelist, position cap, daily loss, cooldown, session expiry/scope, oracle freshness/confidence, CPI target/data/account bounds, unpinned vault token accounts, and decision replay. 19/19 production LiteSVM tests pass (25/25 with the legacy feature).
+2. **IDL + devnet:** regenerated with `anchor idl build` at `target/idl/gripmint_vault.json` (includes `set_assets`, `execute_strategy_v2`, and `migrate_assets`); synced to `packages/sdk/idl.json`. Devnet program upgraded in tx `2c6Nx9qMC8WSMWGj8J1Fi3k53rNWAp5whMYRqSArpNKxYSJyNrXqLWMnw319Fhjoq3wHfXuak3zHVBW4WggNGuZr` at slot `533239789` (data length `347936`, SHA-256 `4b34f22950e0ec992cfff10c9ddc3751d4ab3e99460b46ab990c7ea53a9a8be7`); on-chain bytecode matches the local `target/deploy/gripmint_vault.so`. On-chain IDL recreated and verified to expose all 11 instructions, `CpiAmountExceeded`, and the `spent_in`/`received_out` event fields.
+3. **Typed SDK (`packages/sdk`):** discriminator-backed instruction builders for all 11 instructions, `deriveVaultAssets`, `VaultAssets` decoding, and typed `decodeVaultAccount`.
+4. **Agent core:** intent planner (LLM or deterministic fallback), policy preflight, mint/amber/coral tiers with gates, durable state (rules/paused mirrors, `lastTier`, receipts, channel links) anchored to the repo root, `/chat` auto-derives equity from vault token accounts, `/vault/equity`, gated `/send`.
+5. **Vault tx layer:** `@solana/kit` unsigned + signed builders for every instruction; owner/session keypair signers; optional Kora fee-sponsorship path (`KORA_SPONSOR_ALL`, `/kora/payer`, sponsored `/send`).
+6. **Telegram:** `/start /rules /status /equity /link /pause /resume /delegate /deposit /withdraw /execute /receipts /quote /build /simulate /approve_send`; plan + preflight + tier on free text.
+7. **Web dashboard:** served by agent-core at `/` — owner/equity inputs, live state/equity/receipts, plan/quote/build/simulate/send.
+8. **Autonomy:** proposal-only loop (`AUTONOMY_*`, started with the server) + `/autonomy/status`, `/autonomy/tick`, and a Helius webhook endpoint (`/webhook/helius`, optional secret). The loop never sends; explicit approval is still required.
+9. **CI:** GitHub Actions for TypeScript typecheck + agent unit tests and SBF build + LiteSVM tests.
+10. **Toolchain:** broken `cargo-build-sbf` symlink repaired; `npm run build:program` works.
+11. **Consultative layer:** `skills/wealth-guide/SKILL.md` + `knowledge/protocols.md` + `agent-core/src/wealth.ts` map a profile to three vault configurations and exact `set_rules` parameters; wired into planner/intelligence/policy/tiers.
+12. **Agent Gym:** `agent-core/src/critic.ts` (deterministic adversarial auditor) + `agent-core/src/eval-agent.ts` (30-day replay backtester + 116 attack vectors / 12 benign controls) produce `EVAL_REPORT.json` and `EVAL_REPORT.md`; `npm run test:agent` asserts 0 breaches / 0 false positives.
+13. **Quant kernel:** `agent-core/src/quant-kernel.ts` implements the net-of-friction rebalance hurdle, oracle confidence/freshness band, and Kelly-bounded sizing; wired into `/chat`, autonomy, and the critic. 8 unit tests + 600 randomized property cases pass.
+14. **Decision commitments:** `agent-core/src/decision.ts` canonicalizes, hashes, persists, and verifies decision bundles; `equity-attestation.ts` produces reproducible equity hashes; execute txs carry a Memo bound to the decision hash. Added `/decisions`, `/decision/:hash`, `/decision/verify`, `/equity/attest`; receipts store `decisionHash`/`bundlePath`/`equityHash`.
+15. **Memory + dual pass:** `agent-core/src/memory.ts` stores constitutional/episodic/procedural memory, extracts constraints, and feeds the proposer + critic; `SECURITY.md` is the constitutional layer.
+16. **Skill registry:** `agent-core/src/skill-registry.ts` implements reputation, tiers, TVL caps, 70/20/10 fee splits, and breach slashing.
+17. **Fuzz + proof:** Agent Gym adds 1,200 seeded fuzz vectors, 600 quant property cases, and 1,000 synthetic market shocks (2,916 total checks); `EVAL_PROOF.json` pins report, scorecard, and vector-suite hashes. Grade A with 0 breaches / 0 false positives; synthetic shocks averaged 84.4% protection with an 84.9% shield trigger rate.
+18. **v2 verifiability:** `execute_strategy_v2` + `set_assets` derive equity on-chain from pinned USDC/wSOL accounts and Pyth `PriceUpdateV2` (`spot - 2*conf`), enforce freshness/confidence/daily-loss/position caps, and emit the decision hash. `evaluateQuantKernel()` produces a deterministic MINT/AMBER/CORAL tier + SHA-256 hash; `/chat` and autonomy attach `decisionHashHex`/`decisionHashBytes`; `EVAL_SCORECARD.md` passes 4/4.
 
 ## Still needed for production
-- Real Pyth/Jupiter/Kamino adapters + on-chain account/equity accounting from vault token accounts.
-- Real tx build/sign/send flow with session-key signer (keychain) + simulation + user approval state machine.
-- Web dashboard (framework-kit) for passkey/wallet, rule sliders, vault balances/activity.
-- Helius webhooks/autonomous loop, Kora fee sponsorship, Surfpool fork tests, audit before mainnet.
+- Live Kamino/Marginfi APY + route execution (currently reachability/TODO), Pyth freshness/confidence checks.
+- `execute_strategy_v2` now derives equity from pinned USDC/wSOL accounts + Pyth and can CPI into an owner-whitelisted target with post-CPI balance-delta verification; see `docs/ONCHAIN_EQUITY.md`. The CPI path caps actual input-token spend at `amount_in`, rejects writable unpinned vault-owned token accounts, and rejects delegate/close-authority/owner mutations on the pinned accounts. The owner-allowlisted target program remains the trust boundary because `ix_data` semantics are not parsed on-chain. The old `execute_strategy` still trusts `current_equity` and should be disabled on mainnet. `VaultAssets` migration requires one `migrate_assets` call per existing vault.
+- Wallet-standard signing + passkey UX in the dashboard (today builds unsigned txs / local keypair signing only).
+- Managed custody (Keychain/KMS/MPC) and a real Kora deployment; Surfpool fork tests; Helius event mapping (vault -> owner); audit before mainnet.
+- Agent Gym ships calibrated reference paths; feed real historical candles via `--scenario-file` for grant-grade replay. Fuzz and quant suites are deterministic and offline; run `npm run test:program` separately for the on-chain suite.
+- Wealth-guide and critic are deterministic; keep the LLM proposer constrained to the same schemas and re-run the red-team suite on every prompt/model change.

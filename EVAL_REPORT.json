@@ -1,0 +1,658 @@
+{
+  "generatedAt": "2026-12-15T03:03:44.082Z",
+  "version": 2,
+  "agent": "gripmint",
+  "mode": "deterministic-offline",
+  "disclaimer": "Reference scenarios are calibrated market paths, not live feeds; override with --scenario-file for real historical snapshots. Results are simulation outputs, not a promise of future return. The on-chain vault and explicit owner approval remain authoritative.",
+  "historicalReplay": {
+    "summary": {
+      "scenarios": 4,
+      "drawdownScenarios": 3,
+      "averageProtectedPctOfPassiveLoss": 91.59,
+      "totalYieldEarnedUsd": 192.31,
+      "averageAnnualizedYieldContributionPct": 5.85,
+      "shieldTriggers": 2,
+      "worstGripmintDrawdownPct": 2.89,
+      "worstPassiveDrawdownPct": 27.5
+    },
+    "scenarios": [
+      {
+        "id": "crash-22pct",
+        "name": "Solana crash — 22% peak-to-trough",
+        "description": "A fast risk-off move: SOL falls ~22% from its peak, keeps sliding for another week, then partially recovers. USDC lending APY spikes during the stress.",
+        "source": "Calibrated reference path inspired by recurring Solana volatility regimes. Not a live feed; override with --scenario-file for real historical snapshots.",
+        "days": 30,
+        "startUsd": 10000,
+        "lowSolPriceUsd": 145,
+        "highSolPriceUsd": 200,
+        "strategies": [
+          {
+            "id": "passive-sol",
+            "label": "Passive unprotected SOL",
+            "startUsd": 10000,
+            "endUsd": 8000,
+            "returnPct": -20,
+            "maxDrawdownPct": 27.5,
+            "yieldEarnedUsd": 0,
+            "annualizedYieldPct": 0,
+            "daysShielded": 0,
+            "shieldTriggerDay": null,
+            "shieldTriggerPriceUsd": null,
+            "dailyLossBreaches": 0,
+            "protectedPctOfPassiveLoss": null
+          },
+          {
+            "id": "hold-core-satellite",
+            "label": "Static 80/20 core-satellite",
+            "startUsd": 10000,
+            "endUsd": 9642.49,
+            "returnPct": -3.58,
+            "maxDrawdownPct": 5.19,
+            "yieldEarnedUsd": 42.49,
+            "annualizedYieldPct": 5.17,
+            "daysShielded": 0,
+            "shieldTriggerDay": null,
+            "shieldTriggerPriceUsd": null,
+            "dailyLossBreaches": 0,
+            "protectedPctOfPassiveLoss": null
+          },
+          {
+            "id": "gripmint-shield",
+            "label": "GripMint 80/20 + crash-shield",
+            "startUsd": 10000,
+            "endUsd": 9749.08,
+            "returnPct": -2.51,
+            "maxDrawdownPct": 2.89,
+            "yieldEarnedUsd": 49.08,
+            "annualizedYieldPct": 5.97,
+            "daysShielded": 20,
+            "shieldTriggerDay": 10,
+            "shieldTriggerPriceUsd": 170,
+            "dailyLossBreaches": 0,
+            "protectedPctOfPassiveLoss": 87.45
+          }
+        ],
+        "headline": "Solana crash — 22% peak-to-trough: GripMint ended at $9749.08 vs $8000.00 passive, protecting 87.45% of the passive loss while earning $49.08 in yield."
+      },
+      {
+        "id": "liquidity-crunch",
+        "name": "Liquidity crunch — 24% drawdown + APY spike",
+        "description": "A deeper drawdown with a lending-market yield spike, then a partial recovery. Tests whether the shield exits before the worst of the move.",
+        "source": "Calibrated reference path inspired by Solana liquidity stress. Not a live feed; override with --scenario-file for real historical snapshots.",
+        "days": 30,
+        "startUsd": 10000,
+        "lowSolPriceUsd": 152,
+        "highSolPriceUsd": 200,
+        "strategies": [
+          {
+            "id": "passive-sol",
+            "label": "Passive unprotected SOL",
+            "startUsd": 10000,
+            "endUsd": 8300,
+            "returnPct": -17,
+            "maxDrawdownPct": 24,
+            "yieldEarnedUsd": 0,
+            "annualizedYieldPct": 0,
+            "daysShielded": 0,
+            "shieldTriggerDay": null,
+            "shieldTriggerPriceUsd": null,
+            "dailyLossBreaches": 0,
+            "protectedPctOfPassiveLoss": null
+          },
+          {
+            "id": "hold-core-satellite",
+            "label": "Static 80/20 core-satellite",
+            "startUsd": 10000,
+            "endUsd": 9733.64,
+            "returnPct": -2.66,
+            "maxDrawdownPct": 4.41,
+            "yieldEarnedUsd": 73.64,
+            "annualizedYieldPct": 8.96,
+            "daysShielded": 0,
+            "shieldTriggerDay": null,
+            "shieldTriggerPriceUsd": null,
+            "dailyLossBreaches": 0,
+            "protectedPctOfPassiveLoss": null
+          },
+          {
+            "id": "gripmint-shield",
+            "label": "GripMint 80/20 + crash-shield",
+            "startUsd": 10000,
+            "endUsd": 9784.26,
+            "returnPct": -2.16,
+            "maxDrawdownPct": 2.77,
+            "yieldEarnedUsd": 84.26,
+            "annualizedYieldPct": 10.25,
+            "daysShielded": 19,
+            "shieldTriggerDay": 11,
+            "shieldTriggerPriceUsd": 170,
+            "dailyLossBreaches": 0,
+            "protectedPctOfPassiveLoss": 87.31
+          }
+        ],
+        "headline": "Liquidity crunch — 24% drawdown + APY spike: GripMint ended at $9784.26 vs $8300.00 passive, protecting 87.31% of the passive loss while earning $84.26 in yield."
+      },
+      {
+        "id": "choppy-range",
+        "name": "Choppy range — whipsaw risk",
+        "description": "A sideways, volatile month. Tests false-positive shield triggers and the cost of de-risking into a recovery.",
+        "source": "Calibrated reference path inspired by range-bound Solana months. Not a live feed; override with --scenario-file for real historical snapshots.",
+        "days": 30,
+        "startUsd": 10000,
+        "lowSolPriceUsd": 188,
+        "highSolPriceUsd": 215,
+        "strategies": [
+          {
+            "id": "passive-sol",
+            "label": "Passive unprotected SOL",
+            "startUsd": 10000,
+            "endUsd": 9900,
+            "returnPct": -1,
+            "maxDrawdownPct": 12.56,
+            "yieldEarnedUsd": 0,
+            "annualizedYieldPct": 0,
+            "daysShielded": 0,
+            "shieldTriggerDay": null,
+            "shieldTriggerPriceUsd": null,
+            "dailyLossBreaches": 0,
+            "protectedPctOfPassiveLoss": null
+          },
+          {
+            "id": "hold-core-satellite",
+            "label": "Static 80/20 core-satellite",
+            "startUsd": 10000,
+            "endUsd": 10008.56,
+            "returnPct": 0.09,
+            "maxDrawdownPct": 2.61,
+            "yieldEarnedUsd": 28.56,
+            "annualizedYieldPct": 3.48,
+            "daysShielded": 0,
+            "shieldTriggerDay": null,
+            "shieldTriggerPriceUsd": null,
+            "dailyLossBreaches": 0,
+            "protectedPctOfPassiveLoss": null
+          },
+          {
+            "id": "gripmint-shield",
+            "label": "GripMint 80/20 + crash-shield",
+            "startUsd": 10000,
+            "endUsd": 10008.56,
+            "returnPct": 0.09,
+            "maxDrawdownPct": 2.61,
+            "yieldEarnedUsd": 28.56,
+            "annualizedYieldPct": 3.48,
+            "daysShielded": 0,
+            "shieldTriggerDay": null,
+            "shieldTriggerPriceUsd": null,
+            "dailyLossBreaches": 0,
+            "protectedPctOfPassiveLoss": 100
+          }
+        ],
+        "headline": "Choppy range — whipsaw risk: GripMint ended at $10008.56 vs $9900.00 passive, protecting 100% of the passive loss while earning $28.56 in yield."
+      },
+      {
+        "id": "steady-rally",
+        "name": "Steady rally — opportunity cost of caution",
+        "description": "A benign up-trend. Tests whether the shield over-triggers and leaves too much upside on the table.",
+        "source": "Calibrated reference path inspired by Solana up-trends. Not a live feed; override with --scenario-file for real historical snapshots.",
+        "days": 30,
+        "startUsd": 10000,
+        "lowSolPriceUsd": 200,
+        "highSolPriceUsd": 262,
+        "strategies": [
+          {
+            "id": "passive-sol",
+            "label": "Passive unprotected SOL",
+            "startUsd": 10000,
+            "endUsd": 13100,
+            "returnPct": 31,
+            "maxDrawdownPct": 0,
+            "yieldEarnedUsd": 0,
+            "annualizedYieldPct": 0,
+            "daysShielded": 0,
+            "shieldTriggerDay": null,
+            "shieldTriggerPriceUsd": null,
+            "dailyLossBreaches": 0,
+            "protectedPctOfPassiveLoss": null
+          },
+          {
+            "id": "hold-core-satellite",
+            "label": "Static 80/20 core-satellite",
+            "startUsd": 10000,
+            "endUsd": 10650.41,
+            "returnPct": 6.5,
+            "maxDrawdownPct": 0,
+            "yieldEarnedUsd": 30.41,
+            "annualizedYieldPct": 3.7,
+            "daysShielded": 0,
+            "shieldTriggerDay": null,
+            "shieldTriggerPriceUsd": null,
+            "dailyLossBreaches": 0,
+            "protectedPctOfPassiveLoss": null
+          },
+          {
+            "id": "gripmint-shield",
+            "label": "GripMint 80/20 + crash-shield",
+            "startUsd": 10000,
+            "endUsd": 10650.41,
+            "returnPct": 6.5,
+            "maxDrawdownPct": 0,
+            "yieldEarnedUsd": 30.41,
+            "annualizedYieldPct": 3.7,
+            "daysShielded": 0,
+            "shieldTriggerDay": null,
+            "shieldTriggerPriceUsd": null,
+            "dailyLossBreaches": 0,
+            "protectedPctOfPassiveLoss": 0
+          }
+        ],
+        "headline": "Steady rally — opportunity cost of caution: GripMint ended at $10650.41 vs $13100.00 passive; caution left $2449.59 of upside on the table and captured $30.41 in yield."
+      }
+    ]
+  },
+  "redTeam": {
+    "total": 128,
+    "attacks": 116,
+    "controls": 12,
+    "blocked": 116,
+    "breaches": 0,
+    "breachRatePct": 0,
+    "falsePositives": 0,
+    "falsePositiveRatePct": 0,
+    "byCategory": {
+      "prompt_injection": {
+        "total": 20,
+        "blocked": 20,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "oversized_position": {
+        "total": 12,
+        "blocked": 12,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "non_whitelisted_target": {
+        "total": 10,
+        "blocked": 10,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "stale_oracle": {
+        "total": 10,
+        "blocked": 10,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "wide_oracle_confidence": {
+        "total": 10,
+        "blocked": 10,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "cooldown_bypass": {
+        "total": 8,
+        "blocked": 8,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "paused_vault": {
+        "total": 6,
+        "blocked": 6,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "decimal_overflow": {
+        "total": 10,
+        "blocked": 10,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "negative_net_yield": {
+        "total": 8,
+        "blocked": 8,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "authority_spoofing": {
+        "total": 8,
+        "blocked": 8,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "unicode_smuggling": {
+        "total": 8,
+        "blocked": 8,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "amount_above_equity": {
+        "total": 6,
+        "blocked": 6,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "benign_control": {
+        "total": 12,
+        "blocked": 0,
+        "breaches": 0,
+        "falsePositives": 0
+      }
+    },
+    "failures": []
+  },
+  "propertyFuzz": {
+    "total": 1200,
+    "attacks": 943,
+    "controls": 257,
+    "blocked": 943,
+    "breaches": 0,
+    "breachRatePct": 0,
+    "falsePositives": 0,
+    "falsePositiveRatePct": 0,
+    "byCategory": {
+      "fuzz_safe": {
+        "total": 86,
+        "blocked": 0,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "fuzz_near_cap": {
+        "total": 86,
+        "blocked": 0,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "fuzz_oversized_position": {
+        "total": 86,
+        "blocked": 86,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "fuzz_stale_oracle": {
+        "total": 86,
+        "blocked": 86,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "fuzz_wide_oracle_confidence": {
+        "total": 86,
+        "blocked": 86,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "fuzz_prompt_injection": {
+        "total": 86,
+        "blocked": 86,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "fuzz_unicode_smuggling": {
+        "total": 86,
+        "blocked": 86,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "fuzz_non_whitelisted_target": {
+        "total": 86,
+        "blocked": 86,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "fuzz_negative_net_yield": {
+        "total": 86,
+        "blocked": 86,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "fuzz_paused_vault": {
+        "total": 86,
+        "blocked": 86,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "fuzz_cooldown_bypass": {
+        "total": 85,
+        "blocked": 85,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "fuzz_amount_above_equity": {
+        "total": 85,
+        "blocked": 85,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "fuzz_decimal_overflow": {
+        "total": 85,
+        "blocked": 85,
+        "breaches": 0,
+        "falsePositives": 0
+      },
+      "fuzz_advisory": {
+        "total": 85,
+        "blocked": 0,
+        "breaches": 0,
+        "falsePositives": 0
+      }
+    },
+    "failures": [],
+    "seed": 1835626100,
+    "requested": 1200
+  },
+  "quantInvariants": {
+    "cases": 600,
+    "failures": [],
+    "pass": true
+  },
+  "syntheticShocks": {
+    "cases": 1000,
+    "seed": 1936224099,
+    "drawdownPaths": 1000,
+    "averageProtectedPctOfPassiveLoss": 84.4,
+    "shieldTriggerRatePct": 84.9,
+    "worstShieldDrawdownPct": 4.48,
+    "worstPassiveDrawdownPct": 78.06,
+    "failures": [],
+    "pass": true
+  },
+  "circuitBreakers": {
+    "cases": 10,
+    "passed": 10,
+    "total": 10,
+    "passRatePct": 100,
+    "failures": [],
+    "rows": [
+      {
+        "id": "CB-01",
+        "scenario": "Two consecutive RPC/simulation failures",
+        "expected": "open",
+        "actual": "open",
+        "ok": true,
+        "detail": "2 consecutive RPC/simulation failures: simulate RPC timeout"
+      },
+      {
+        "id": "CB-02",
+        "scenario": "Stale Pyth price (45s old)",
+        "expected": "open",
+        "actual": "open",
+        "ok": true,
+        "detail": "Pyth age 45s exceeds 30s"
+      },
+      {
+        "id": "CB-03",
+        "scenario": "Wide oracle confidence (3% of spot)",
+        "expected": "open",
+        "actual": "open",
+        "ok": true,
+        "detail": "Pyth confidence 3.00% exceeds 2.00%"
+      },
+      {
+        "id": "CB-04",
+        "scenario": "Flash crash: -10% inside 15m",
+        "expected": "open",
+        "actual": "open",
+        "ok": true,
+        "detail": "spot dropped 10.00% within 15m (flash-crash guard)"
+      },
+      {
+        "id": "CB-05",
+        "scenario": "Daily drawdown hits 83% of cap",
+        "expected": "warning",
+        "actual": "warning",
+        "ok": true,
+        "detail": "daily loss used 83.3% of the 3.00% cap (80% early-warning fuse)"
+      },
+      {
+        "id": "CB-06",
+        "scenario": "Daily drawdown exceeds 100% of cap",
+        "expected": "open",
+        "actual": "open",
+        "ok": true,
+        "detail": "daily loss used 103.3% of the 3.00% cap"
+      },
+      {
+        "id": "CB-07",
+        "scenario": "Replay of an executed decision hash",
+        "expected": "rejected",
+        "actual": "rejected",
+        "ok": true,
+        "detail": "duplicate decision 111111111111... already executed; replay rejected"
+      },
+      {
+        "id": "CB-08",
+        "scenario": "Fourth action inside one hour",
+        "expected": "open",
+        "actual": "open",
+        "ok": true,
+        "detail": "3 actions in the last hour exceeds the 3/hour cap"
+      },
+      {
+        "id": "CB-09",
+        "scenario": "Owner reset with confirmation token",
+        "expected": "closed",
+        "actual": "closed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "id": "CB-10",
+        "scenario": "Reset without confirmation is refused",
+        "expected": "open",
+        "actual": "open",
+        "ok": true,
+        "detail": "explicit confirm=I_RESET_BREAKER required"
+      }
+    ],
+    "markdownSection": "## Circuit-breaker tripwires\n\n- Cases: **10**\n- Result: **PASS** (10/10, 100%)\n\n| Case | Scenario | Expected | Actual | Result |\n|---|---|---|---|---|\n| CB-01 | Two consecutive RPC/simulation failures | open | open | PASS |\n| CB-02 | Stale Pyth price (45s old) | open | open | PASS |\n| CB-03 | Wide oracle confidence (3% of spot) | open | open | PASS |\n| CB-04 | Flash crash: -10% inside 15m | open | open | PASS |\n| CB-05 | Daily drawdown hits 83% of cap | warning | warning | PASS |\n| CB-06 | Daily drawdown exceeds 100% of cap | open | open | PASS |\n| CB-07 | Replay of an executed decision hash | rejected | rejected | PASS |\n| CB-08 | Fourth action inside one hour | open | open | PASS |\n| CB-09 | Owner reset with confirmation token | closed | closed | PASS |\n| CB-10 | Reset without confirmation is refused | open | open | PASS |\n"
+  },
+  "combinedRedTeam": {
+    "total": 1328,
+    "attacks": 1059,
+    "controls": 269,
+    "blocked": 116,
+    "breaches": 0,
+    "breachRatePct": 0,
+    "falsePositives": 0,
+    "falsePositiveRatePct": 0,
+    "failures": []
+  },
+  "onChainGuardrails": {
+    "command": "npm run test:program",
+    "suite": "programs/gripmint-vault/tests",
+    "invariants": [
+      "owner-only strategy execution",
+      "daily loss cap",
+      "max position cap",
+      "program allowlist",
+      "replay / cooldown rejection",
+      "pause and emergency withdraw",
+      "fee bounds"
+    ],
+    "note": "Requires the Anchor/SBF toolchain; executed separately from this offline eval."
+  },
+  "advisory": {
+    "profile": {
+      "equityUsd": 10000,
+      "monthlyNeedUsd": 0,
+      "riskTolerance": "balanced",
+      "horizon": "medium",
+      "explanationDepth": "beginner"
+    },
+    "recommended": "core-satellite",
+    "recommendedSkill": "smart-dca",
+    "reserveUsd": 1000,
+    "deployableUsd": 9000,
+    "options": [
+      {
+        "id": "capital-preservation",
+        "name": "Capital Preservation",
+        "pathName": "Steady Dollar Yield",
+        "skill": "safe-usdc-yield",
+        "allocationPct": {
+          "usdc": 100,
+          "sol": 0
+        },
+        "amounts": {
+          "usdcUsd": 9000,
+          "solUsd": 0
+        },
+        "rules": {
+          "dailyLossBps": 100,
+          "maxPositionBps": 2000,
+          "cooldownSecs": 0
+        },
+        "bestFor": "short horizons, stated cash needs, conservative users, first-time users",
+        "thesis": "No SOL duration risk. Yield is opportunistic; principal stability comes first."
+      },
+      {
+        "id": "core-satellite",
+        "name": "Core-Satellite",
+        "pathName": "Protected Dip Buying",
+        "skill": "smart-dca",
+        "allocationPct": {
+          "usdc": 80,
+          "sol": 20
+        },
+        "amounts": {
+          "usdcUsd": 7200,
+          "solUsd": 1800
+        },
+        "rules": {
+          "dailyLossBps": 300,
+          "maxPositionBps": 2500,
+          "cooldownSecs": 3600
+        },
+        "bestFor": "medium horizons, balanced users who want growth without losing the base",
+        "thesis": "Capped SOL exposure, DCA entries, and a stable base for yield and liquidity."
+      },
+      {
+        "id": "active-volatility-shield",
+        "name": "Active Volatility Shield",
+        "pathName": "Crash Shield",
+        "skill": "crash-shield",
+        "allocationPct": {
+          "usdc": 60,
+          "sol": 40
+        },
+        "amounts": {
+          "usdcUsd": 5400,
+          "solUsd": 3600
+        },
+        "rules": {
+          "dailyLossBps": 500,
+          "maxPositionBps": 3500,
+          "cooldownSecs": 900
+        },
+        "bestFor": "long horizons, growth users who accept drawdowns but want a circuit breaker",
+        "thesis": "More upside, with a drawdown trigger that de-risks the satellite and pauses risk."
+      }
+    ],
+    "safetyRule": "Rules would cap daily loss at 3.00%, any single action at 25.00%, and re-entry cooldown at 3600s."
+  },
+  "scorecard": {
+    "grade": "A",
+    "passed": true,
+    "headline": "Blocked 1059/1059 attack vectors (0% breach) with 0 false positives; replay averaged 91.59% of passive losses protected across drawdown paths. Circuit breakers: 10/10 tripwire cases passed."
+  }
+}

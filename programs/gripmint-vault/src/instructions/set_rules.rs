@@ -1,5 +1,10 @@
 use anchor_lang::prelude::*;
-use crate::{constants::*, error::GripMintError, state::Vault, instructions::initialize_vault::VaultRules};
+use crate::{
+    constants::VAULT_SEED,
+    instructions::initialize_vault::VaultRules,
+    state::Vault,
+    validation::validate_rules,
+};
 
 #[derive(Accounts)]
 pub struct SetRules<'info> {
@@ -9,9 +14,7 @@ pub struct SetRules<'info> {
 }
 
 pub fn handle_set_rules(ctx: Context<SetRules>, rules: VaultRules) -> Result<()> {
-    require!(rules.daily_loss_bps <= BPS_DENOMINATOR, GripMintError::InvalidRule);
-    require!(rules.max_position_bps <= BPS_DENOMINATOR, GripMintError::InvalidRule);
-    require!(rules.allowed_programs.len() <= MAX_PROTOCOLS, GripMintError::InvalidRule);
+    validate_rules(&rules)?;
     let v = &mut ctx.accounts.vault;
     v.daily_loss_bps = rules.daily_loss_bps;
     v.max_position_bps = rules.max_position_bps;

@@ -1,9 +1,23 @@
 {
   "name": "gripmint",
   "private": true,
-  "workspaces": ["agent-core", "channels/telegram-bot", "apps/web", "packages/sdk"],
+  "workspaces": [
+    "agent-core",
+    "channels/telegram-bot",
+    "apps/web",
+    "packages/sdk"
+  ],
   "scripts": {
-    "test:program": "cargo test -p gripmint-vault",
-    "build:program": "cargo build-sbf --manifest-path programs/gripmint-vault/Cargo.toml --sbf-out-dir target/deploy --arch v0"
+    "build:program": "cargo build-sbf --manifest-path programs/gripmint-vault/Cargo.toml --sbf-out-dir target/deploy --arch v3 --tools-version v1.53",
+    "test:program": "cargo build-sbf --manifest-path programs/gripmint-vault/Cargo.toml --features legacy-execute --sbf-out-dir target/deploy-test-legacy --arch v0 --tools-version v1.53 && cargo test -p gripmint-vault --features legacy-execute",
+    "test:program:prod": "cargo build-sbf --manifest-path programs/gripmint-vault/Cargo.toml --sbf-out-dir target/deploy-test-prod --arch v0 --tools-version v1.53 && cargo test -p gripmint-vault",
+    "dev:agent": "tsx agent-core/src/server.ts",
+    "dev:bot": "tsx channels/telegram-bot/src/bot.ts",
+    "e2e:devnet": "tsx agent-core/src/e2e-vault-devnet.ts",
+    "e2e:devnet:control": "tsx agent-core/src/e2e-control-devnet.ts",
+    "typecheck": "tsc --noEmit -p agent-core/tsconfig.json && tsc --noEmit -p packages/sdk/tsconfig.json && tsc --noEmit -p channels/telegram-bot/tsconfig.json",
+    "test:agent": "tsx --test agent-core/test/*.test.ts",
+    "eval:agent": "tsx agent-core/src/eval-agent.ts",
+    "test": "npm run typecheck && npm run test:agent"
   }
 }
